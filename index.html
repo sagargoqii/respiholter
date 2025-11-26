@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GOQii_RespiHolter - Web BLE Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+        
+        .section {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+        
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        button.danger {
+            background: #dc3545;
+        }
+        
+        button.danger:hover {
+            background: #c82333;
+        }
+        
+        button.success {
+            background: #28a745;
+        }
+        
+        .status {
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-weight: 500;
+        }
+        
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .status.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        #log {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 8px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+        
+        .log-line {
+            margin: 3px 0;
+        }
+        
+        .log-time {
+            color: #888;
+        }
+        
+        .log-info {
+            color: #00ff00;
+        }
+        
+        .log-error {
+            color: #ff4444;
+        }
+        
+        .log-success {
+            color: #44ff44;
+        }
+        
+        .command-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .command-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #667eea;
+        }
+        
+        .command-card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        
+        .command-card p {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        
+        input[type="datetime-local"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            margin: 10px 0;
+        }
+        
+        #dataOutput {
+            background: #f8f9fa;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🫁 GOQii_RespiHolter_V-60.0.0 Manager</h1>
+        <div class="subtitle">Web Bluetooth Interface | nRF52840 + BMI323 + W25Q64</div>
+        
+        <!-- Connection Section -->
+        <div class="section">
+            <h2>📡 Connection</h2>
+            <button id="connectBtn" onclick="connectDevice()">🔍 Connect to ResHolt Device</button>
+            <button id="disconnectBtn" onclick="disconnectDevice()" disabled>🔌 Disconnect</button>
+            <div id="connectionStatus" class="status info">Not connected</div>
+        </div>
+        
+        <!-- Commands Section -->
+        <div class="section">
+            <h2>⚙️ Device Commands</h2>
+            
+            <div class="command-grid">
+                <!-- Read Version -->
+                <div class="command-card">
+                    <h3>ℹ️ Read Version</h3>
+                    <p>Command: 0x0F</p>
+                    <button onclick="readVersion()" disabled class="cmd-btn">📥 Read</button>
+                </div>
+                
+                <!-- Set Timestamp -->
+                <div class="command-card">
+                    <h3>⏰ Set Timestamp</h3>
+                    <p>Command: 0x01</p>
+                    <input type="datetime-local" id="timestampInput" disabled>
+                    <button onclick="setTimestamp()" disabled class="cmd-btn">📤 Set Time</button>
+                </div>
+                
+                <!-- Read Data -->
+                <div class="command-card">
+                    <h3>📊 Read Data</h3>
+                    <p>Command: 0xA1</p>
+                    <button onclick="readData()" disabled class="cmd-btn">📥 Dump Flash</button>
+                </div>
+                
+                <!-- Calibrate -->
+                <div class="command-card">
+                    <h3>🔧 Calibrate</h3>
+                    <p>Command: 0xA3</p>
+                    <button onclick="calibrate()" disabled class="cmd-btn">🔧 Calibrate</button>
+                </div>
+                
+                <!-- Erase Data -->
+                <div class="command-card">
+                    <h3>🗑️ Erase Data</h3>
+                    <p>Command: 0xA2 (~3 min)</p>
+                    <button onclick="eraseData()" disabled class="cmd-btn danger">🗑️ Erase</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Data Output -->
+        <div class="section">
+            <h2>📄 Data Output</h2>
+            <button onclick="clearDataOutput()">🗑️ Clear Output</button>
+            <button onclick="downloadData()" disabled id="downloadBtn">💾 Download Data</button>
+            <div id="dataOutput"></div>
+        </div>
+        
+        <!-- Log Section -->
+        <div class="section">
+            <h2>📜 Event Log</h2>
+            <button onclick="clearLog()">🗑️ Clear Log</button>
+            <div id="log"></div>
+        </div>
+        
+        <!-- Command Reference -->
+        <div class="section">
+            <h2>📋 Command Reference</h2>
+            <table style="width: 100%; border-collapse: collapse;">
+                <tr style="background: #667eea; color: white;">
+                    <th style="padding: 10px; text-align: left;">Command</th>
+                    <th style="padding: 10px; text-align: left;">Code</th>
+                    <th style="padding: 10px; text-align: left;">Function</th>
+                    <th style="padding: 10px; text-align: left;">Wait Time</th>
+                </tr>
+                <tr>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;">Set Timestamp</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;"><code>0x01</code></td>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;">Set device RTC</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;">10s</td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;">Read Version</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;"><code>0x0F</code></td>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;">Get firmware version</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;">No wait</td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;">Read Data</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;"><code>0xA1</code></td>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;">Dump flash data</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;">10s</td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;">Erase Data</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;"><code>0xA2</code></td>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;">Erase flash memory</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #ddd;">10s</td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px;">Calibration</td>
+                    <td style="padding: 8px;"><code>0xA3</code></td>
+                    <td style="padding: 8px;">Calibrate sensors</td>
+                    <td style="padding: 8px;">10s</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Nordic UART Service UUIDs
+        const NUS_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+        const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+        const NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+        
+        let device = null;
+        let rxCharacteristic = null;
+        let txCharacteristic = null;
+        let receivedData = '';
+        
+        // Logging
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const time = new Date().toLocaleTimeString();
+            const logClass = type === 'error' ? 'log-error' : type === 'success' ? 'log-success' : 'log-info';
+            logDiv.innerHTML += `<div class="log-line"><span class="log-time">[${time}]</span> <span class="${logClass}">${message}</span></div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+        
+        function setStatus(message, type = 'info') {
+            const status = document.getElementById('connectionStatus');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+        
+        // Connect to device
+        async function connectDevice() {
+            try {
+                log('Requesting Bluetooth device...');
+                
+                device = await navigator.bluetooth.requestDevice({
+                    filters: [
+                        { namePrefix: 'ResHolt' },
+                        { namePrefix: 'Respi' },
+                        { namePrefix: 'GOQii' }
+                    ],
+                    optionalServices: [NUS_SERVICE]
+                });
+                
+                log(`Selected: ${device.name || 'Unknown device'}`, 'success');
+                setStatus(`Connecting to ${device.name}...`, 'info');
+                
+                const server = await device.gatt.connect();
+                log('✅ GATT connected!', 'success');
+                
+                // Wait for firmware connection
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                const service = await server.getPrimaryService(NUS_SERVICE);
+                log('✅ NUS service found', 'success');
+                
+                rxCharacteristic = await service.getCharacteristic(NUS_RX);
+                txCharacteristic = await service.getCharacteristic(NUS_TX);
+                log('✅ RX/TX characteristics found', 'success');
+                
+                // Start notifications
+                await txCharacteristic.startNotifications();
+                txCharacteristic.addEventListener('characteristicvaluechanged', handleNotification);
+                log('✅ Notifications enabled', 'success');
+                
+                // Wait for firmware notification setup
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                setStatus(`✅ Connected to ${device.name}`, 'success');
+                updateButtons(true);
+                log('🎉 Ready for commands!', 'success');
+                
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+                setStatus('Connection failed', 'error');
+            }
+        }
+        
+        // Disconnect
+        async function disconnectDevice() {
+            if (device && device.gatt.connected) {
+                device.gatt.disconnect();
+                log('Disconnected', 'info');
+                setStatus('Disconnected', 'info');
+                updateButtons(false);
+            }
+        }
+        
+        // Handle notifications
+        function handleNotification(event) {
+            const value = event.target.value;
+            const decoder = new TextDecoder('utf-8');
+            const text = decoder.decode(value);
+            
+            log(`📩 Notification: ${text.substring(0, 50)}${text.length > 50 ? '...' : ''}`, 'success');
+            receivedData += text;
+            
+            // Display in output area
+            const output = document.getElementById('dataOutput');
+            output.style.display = 'block';
+            output.textContent = receivedData;
+            document.getElementById('downloadBtn').disabled = false;
+        }
+        
+        // Send command
+        async function sendCommand(hexArray) {
+            if (!rxCharacteristic) {
+                log('❌ Not connected!', 'error');
+                return;
+            }
+            
+            try {
+                const data = new Uint8Array(hexArray);
+                await rxCharacteristic.writeValue(data);
+                log(`📤 Sent: 0x${Array.from(data).map(b => b.toString(16).padStart(2,'0')).join(' ')}`, 'success');
+            } catch (error) {
+                log(`❌ Send error: ${error.message}`, 'error');
+            }
+        }
+        
+        // Commands
+        async function readVersion() {
+            receivedData = '';
+            log('Reading firmware version (0x0F)...');
+            await sendCommand([0x0F]);
+        }
+        
+        async function setTimestamp() {
+            const input = document.getElementById('timestampInput');
+            const dt = input.value ? new Date(input.value) : new Date();
+            
+            const day = dt.getDate();
+            const month = dt.getMonth() + 1;
+            const year = dt.getFullYear() % 100;
+            const hour = dt.getHours();
+            const minute = dt.getMinutes();
+            
+            receivedData = '';
+            log(`Setting timestamp: ${dt.toLocaleString()}...`);
+            await sendCommand([0x01, day, month, year, hour, minute]);
+        }
+        
+        async function readData() {
+            if (!confirm('This will dump all flash data. Continue?')) return;
+            receivedData = '';
+            log('Reading flash data (0xA1)... This may take a while.');
+            await sendCommand([0xA1]);
+        }
+        
+        async function calibrate() {
+            if (!confirm('Place device flat and still. Continue?')) return;
+            receivedData = '';
+            log('Starting calibration (0xA3)...');
+            await sendCommand([0xA3]);
+        }
+        
+        async function eraseData() {
+            if (!confirm('⚠️ This will ERASE ALL DATA (takes ~3 minutes). Are you sure?')) return;
+            if (!confirm('⚠️ Really erase? This cannot be undone!')) return;
+            receivedData = '';
+            log('Erasing flash (0xA2)... This will take ~3 minutes.');
+            await sendCommand([0xA2]);
+        }
+        
+        // UI helpers
+        function updateButtons(connected) {
+            document.getElementById('connectBtn').disabled = connected;
+            document.getElementById('disconnectBtn').disabled = !connected;
+            document.getElementById('timestampInput').disabled = !connected;
+            
+            const cmdButtons = document.querySelectorAll('.cmd-btn');
+            cmdButtons.forEach(btn => btn.disabled = !connected);
+        }
+        
+        function clearDataOutput() {
+            document.getElementById('dataOutput').textContent = '';
+            document.getElementById('dataOutput').style.display = 'none';
+            receivedData = '';
+            document.getElementById('downloadBtn').disabled = true;
+        }
+        
+        function downloadData() {
+            const blob = new Blob([receivedData], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `resholter_data_${new Date().toISOString().replace(/:/g, '-')}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+            log('✅ Data downloaded', 'success');
+        }
+        
+        // Set current time as default
+        window.onload = function() {
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('timestampInput').value = now.toISOString().slice(0, 16);
+            
+            log('🫁 ResHolt V0.8 Web BLE Manager loaded');
+            log('📱 Click "Connect" to start');
+            
+            // Check Web Bluetooth support
+            if (!navigator.bluetooth) {
+                log('❌ Web Bluetooth not supported! Use Chrome/Edge browser.', 'error');
+                setStatus('Web Bluetooth not supported', 'error');
+            }
+        };
+    </script>
+</body>
+</html>
